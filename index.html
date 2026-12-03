@@ -1143,6 +1143,7 @@ address { font-style: normal; }
 .book-opt__value { font-size: 1.05rem; font-weight: 700; letter-spacing: .03em; color: var(--plum-800); font-variant-numeric: tabular-nums; }
 .book-opt__arrow { justify-self: end; align-self: center; width: 22px; height: 22px; fill: none; stroke: var(--plum-700); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
 
+@media (hover: hover) and (pointer: fine) {
 .book-opt:hover, .book-opt:focus-visible { color: var(--ink); transform: translateY(-3px); }
 .book-opt:hover::after, .book-opt:focus-visible::after {
   opacity: 1;
@@ -1156,6 +1157,7 @@ address { font-style: normal; }
   box-shadow: 0 10px 20px -8px rgba(109, 37, 48, .55);
 }
 .book-opt:hover .book-opt__arrow, .book-opt:focus-visible .book-opt__arrow { transform: translateX(5px); }
+}
 /* Pressione: la lastra affonda in prospettiva, morbida in entrata e in uscita */
 .book-opt.is-pressed { transform: translateY(0); transition-duration: .35s; }
 .book-opt.is-pressed::after {
@@ -1702,6 +1704,39 @@ a:hover > .uline::after, a:focus-visible > .uline::after { animation: none; tran
 @media (max-width: 360px) { .main-nav__mobile-cta { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .main-nav, .main-nav__list li, .main-nav__mobile-cta { transition: none !important; } }
 
+/* ==========================================================================
+   TOUCH: opzioni di "Prenota" pulite al tocco (niente lampi, niente hover bloccati)
+   ========================================================================== */
+.book-opt { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@media (hover: none), (pointer: coarse) {
+  .book-opt.press-fx::before { display: none !important; }
+  .book-opt { transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+  .book-opt::after { transition: opacity .35s ease, transform .45s cubic-bezier(.22, 1, .36, 1), background-color .35s ease; }
+  .book-opt.is-pressed { transform: translateY(1px); }
+  .book-opt.is-pressed::after {
+    opacity: 1; transform: none;
+    background: linear-gradient(180deg, rgba(249, 241, 246, .95), rgba(243, 229, 240, .85));
+    box-shadow: inset 0 1px 4px rgba(47, 12, 22, .08), 0 0 0 1px rgba(109, 37, 48, .08);
+  }
+  .book-opt.is-pressed .book-opt__icon { transform: scale(.95); background: radial-gradient(circle at 35% 30%, #fff, var(--rose-100)); color: var(--plum-700); box-shadow: none; }
+  .book-opt:focus:not(:focus-visible)::after { opacity: 0; }
+}
+
+/* Barra di avanzamento della pagina (solo smartphone/tablet) */
+.scroll-progress { display: none; }
+@media (max-width: 920px) {
+  .scroll-progress {
+    display: block; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2;
+    pointer-events: none; overflow: hidden;
+  }
+  .scroll-progress span {
+    display: block; height: 100%; width: 100%;
+    background: linear-gradient(90deg, var(--plum-600), var(--plum-700) 55%, var(--plum-800));   /* stesso colore di "Prenota ora" */
+    transform: scaleX(0); transform-origin: left;
+    will-change: transform;
+  }
+}
+
 </style>
 
   <script>document.documentElement.classList.replace('no-js','js');</script>
@@ -1832,6 +1867,7 @@ a:hover > .uline::after, a:focus-visible > .uline::after { animation: none; tran
      HEADER / NAVBAR
      ===================================================================== -->
 <header class="site-header" data-header>
+  <span class="scroll-progress" aria-hidden="true"><span data-scroll-progress></span></span>
   <div class="container header-inner">
 
     <a class="brand" href="#top" aria-label="Be-Yu, torna all'inizio" data-i18n-attr="aria-label:a11y.home">
@@ -2989,6 +3025,17 @@ a:hover > .uline::after, a:focus-visible > .uline::after { animation: none; tran
      Header: stato "scrolled"
      ------------------------------------------------------------------------ */
   var header = $('[data-header]');
+  var progressBar = $('[data-scroll-progress]'), progTick = false;
+  function updateProgress() {
+    progTick = false;
+    if (!progressBar) return;
+    var max = doc.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progressBar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+  }
+  window.addEventListener('scroll', function () { if (!progTick) { progTick = true; requestAnimationFrame(updateProgress); } }, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
   function onScrollHeader() { header.classList.toggle('is-scrolled', window.scrollY > 24); }
   onScrollHeader();
   window.addEventListener('scroll', onScrollHeader, { passive: true });
